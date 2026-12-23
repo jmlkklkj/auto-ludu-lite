@@ -406,10 +406,17 @@ class ClickEngine(
 
         emitSnapshot(force = false)
 
-        val targetCycleMs = activeConfig.intervalMs.coerceIn(
-            ClickConfig.MIN_INTERVAL_MS,
-            ClickConfig.MAX_INTERVAL_MS,
-        ) + executedPoint.delayAfterMs.coerceAtLeast(0L)
+        val targetCycleMs = if (executedPoint.delayAfterMs > 0L) {
+            executedPoint.delayAfterMs.coerceIn(
+                ClickConfig.MIN_INTERVAL_MS,
+                ClickConfig.MAX_INTERVAL_MS,
+            )
+        } else {
+            activeConfig.intervalMs.coerceIn(
+                ClickConfig.MIN_INTERVAL_MS,
+                ClickConfig.MAX_INTERVAL_MS,
+            )
+        }
         val elapsedMs = max(0L, clock.elapsedRealtimeMs() - tapStartMs)
         val remainingDelay = max(MIN_POST_GESTURE_GAP_MS, targetCycleMs - elapsedMs)
         scheduleNextStep(gen, remainingDelay)

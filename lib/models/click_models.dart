@@ -51,7 +51,7 @@ class ClickPoint {
     required this.normalizedX,
     required this.normalizedY,
     this.enabled = true,
-    this.delayAfterMs = 0,
+    this.delayAfterMs = 1000,
     this.holdDurationMs = 40,
     this.screenWidth = 1080,
     this.screenHeight = 2400,
@@ -112,7 +112,7 @@ class ClickPoint {
       normalizedX: _asDouble(map['normalizedX'], x / sw).clamp(0.0, 1.0),
       normalizedY: _asDouble(map['normalizedY'], y / sh).clamp(0.0, 1.0),
       enabled: map['enabled'] as bool? ?? true,
-      delayAfterMs: _asInt(map['delayAfterMs'], 0).clamp(0, 60000),
+      delayAfterMs: _asInt(map['delayAfterMs'], 1000).clamp(0, ClickConfig.maxIntervalMs),
       holdDurationMs: _asInt(map['holdDurationMs'], 40).clamp(10, 2000),
       screenWidth: sw,
       screenHeight: sh,
@@ -122,7 +122,7 @@ class ClickPoint {
 
 class ClickConfig {
   static const int minIntervalMs = 20;
-  static const int maxIntervalMs = 60000;
+  static const int maxIntervalMs = 3600000;
 
   final String id;
   final String name;
@@ -137,7 +137,7 @@ class ClickConfig {
     this.id = 'default',
     this.name = 'Default Profile',
     this.points = const [],
-    this.intervalMs = 200,
+    this.intervalMs = 1000,
     this.repeatCount = 10,
     this.infinite = true,
     this.startDelayMs = 0,

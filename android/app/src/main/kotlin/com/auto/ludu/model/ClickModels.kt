@@ -16,7 +16,7 @@ data class ClickPoint(
     val normalizedX: Float,
     val normalizedY: Float,
     val enabled: Boolean = true,
-    val delayAfterMs: Long = 0L,
+    val delayAfterMs: Long = 1000L,
     val holdDurationMs: Long = 40L,
     val screenWidth: Int = 1080,
     val screenHeight: Int = 2400,
@@ -29,7 +29,7 @@ data class ClickPoint(
         put("normalizedX", normalizedX.toDouble())
         put("normalizedY", normalizedY.toDouble())
         put("enabled", enabled)
-        put("delayAfterMs", delayAfterMs.coerceAtLeast(0L))
+        put("delayAfterMs", delayAfterMs.coerceIn(0L, ClickConfig.MAX_INTERVAL_MS))
         put("holdDurationMs", holdDurationMs.coerceIn(10L, 2000L))
         put("screenWidth", screenWidth.coerceAtLeast(1))
         put("screenHeight", screenHeight.coerceAtLeast(1))
@@ -43,7 +43,7 @@ data class ClickPoint(
         "normalizedX" to normalizedX.toDouble(),
         "normalizedY" to normalizedY.toDouble(),
         "enabled" to enabled,
-        "delayAfterMs" to delayAfterMs.coerceAtLeast(0L),
+        "delayAfterMs" to delayAfterMs.coerceIn(0L, ClickConfig.MAX_INTERVAL_MS),
         "holdDurationMs" to holdDurationMs.coerceIn(10L, 2000L),
         "screenWidth" to screenWidth.coerceAtLeast(1),
         "screenHeight" to screenHeight.coerceAtLeast(1),
@@ -65,7 +65,7 @@ data class ClickPoint(
                 normalizedX = nx,
                 normalizedY = ny,
                 enabled = obj.optBoolean("enabled", true),
-                delayAfterMs = obj.optLong("delayAfterMs", 0L).coerceAtLeast(0L),
+                delayAfterMs = obj.optLong("delayAfterMs", 1000L).coerceIn(0L, ClickConfig.MAX_INTERVAL_MS),
                 holdDurationMs = obj.optLong("holdDurationMs", 40L).coerceIn(10L, 2000L),
                 screenWidth = sw,
                 screenHeight = sh,
@@ -81,7 +81,7 @@ data class ClickConfig(
     val id: String = "default",
     val name: String = "Default Profile",
     val points: List<ClickPoint> = emptyList(),
-    val intervalMs: Long = 200L,
+    val intervalMs: Long = 1000L,
     val repeatCount: Int = 10,
     val infinite: Boolean = true,
     val startDelayMs: Long = 0L,
@@ -115,7 +115,7 @@ data class ClickConfig(
 
     companion object {
         const val MIN_INTERVAL_MS = 20L
-        const val MAX_INTERVAL_MS = 60_000L
+        const val MAX_INTERVAL_MS = 3_600_000L
 
         fun fromJson(obj: JSONObject): ClickConfig {
             val pts = mutableListOf<ClickPoint>()

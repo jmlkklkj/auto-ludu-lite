@@ -1,443 +1,310 @@
 import 'package:material_ui/material_ui.dart';
-import '../models/click_models.dart';
 import '../state/autoludu_controller.dart';
 import '../theme/app_theme.dart';
-import '../widgets/brand_logo.dart';
-import '../widgets/permission_sheet.dart';
-import '../widgets/status_cards.dart';
+import '../widgets/accessibility_disclosure_dialog.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final AutoLuduController controller;
 
   const HomeScreen({super.key, required this.controller});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _autoPromptedDisclosure = false;
+  bool _disclosureOpen = false;
+  String? _shownNotice;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onStateChanged);
+    _maybeAutoShowDisclosure();
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onStateChanged);
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    _maybeAutoShowDisclosure();
+
+    final notice = widget.controller.lastNotice;
+    if (notice != null && notice != _shownNotice && mounted) {
+      _shownNotice = notice;
+      final isError = widget.controller.lastNoticeIsError;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                notice,
+                style: TextStyle(color: isError ? AppColors.red : AppColors.textPrimary),
+              ),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        widget.controller.clearNotice();
+        _shownNotice = null;
+      });
+    }
+  }
+
+  void _maybeAutoShowDisclosure() {
+    if (_autoPromptedDisclosure || _disclosureOpen || widget.controller.loading) return;
+    if (!widget.controller.permissions.accessibilityEnabled) {
+      _autoPromptedDisclosure = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _disclosureOpen || widget.controller.permissions.accessibilityEnabled) {
+          return;
+        }
+        _openDisclosureAndRedirect();
+      });
+    }
+  }
+
+  Future<void> _openDisclosureAndRedirect() async {
+    if (_disclosureOpen) return;
+    _disclosureOpen = true;
+    final agreed = await showAccessibilityDisclosureDialog(
+      context,
+      sdkInt: widget.controller.permissions.sdkInt,
+    );
+    _disclosureOpen = false;
+    if (agreed && mounted) {
+      await widget.controller.openAccessibilitySettings();
+    }
+  }
+
+  Future<void> _onPrimaryTap() async {
+    final perms = widget.controller.permissions;
+    if (!perms.accessibilityEnabled) {
+      await _openDisclosureAndRedirect();
+      return;
+    }
+    if (!perms.overlayGranted) {
+      await widget.controller.requestOverlayPermission();
+      return;
+    }
+    await widget.controller.toggleOverlay();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final snap = controller.snapshot;
-    final perms = controller.permissions;
-    final config = controller.activeConfig;
-    final isRunning = snap.state == EngineState.running;
-    final isCountdown = snap.state == EngineState.countdown;
-    final isPaused = snap.state == EngineState.paused;
-    final isBusy = snap.state.isBusy;
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final c = widget.controller;
+        if (c.loading) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator(color: AppColors.blue)),
+          );
+        }
 
-    final (statusText, statusColor) = switch (snap.state) {
-      EngineState.running => ('Clicking', AppColors.emerald),
-      EngineState.countdown => ('Starting', AppColors.cyan),
-      EngineState.paused => ('Paused', AppColors.amber),
-      _ when snap.overlayVisible => ('Overlay Active', AppColors.cyan),
-      _ when !perms.allRequiredGranted => ('Setup Needed', AppColors.amber),
-      _ => ('Ready', AppColors.emerald),
-    };
+        final perms = c.permissions;
+        final overlayVisible = c.snapshot.overlayVisible;
+        final allReady = perms.accessibilityEnabled && perms.overlayGranted;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-      children: [
-        // Branding Header
-        Row(
-          children: [
-            const Expanded(child: BrandLogo(size: 44)),
-            StatusPill(
-              label: statusText,
-              color: statusColor,
-              pulsing: isRunning || isCountdown,
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
+        final buttonLabel = !perms.accessibilityEnabled
+            ? 'Enable Accessibility'
+            : !perms.overlayGranted
+                ? 'Allow Floating Overlay'
+                : overlayVisible
+                    ? 'Stop Floating Bar'
+                    : 'Enable';
 
-        // Hero Control Card
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              colors: [
-                AppColors.cardElevated,
-                isRunning
-                    ? AppColors.emerald.withValues(alpha: 0.14)
-                    : AppColors.purple.withValues(alpha: 0.14),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        final buttonColor = overlayVisible
+            ? AppColors.red
+            : allReady
+                ? AppColors.green
+                : AppColors.blue;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              'AutoLudu Lite',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
             ),
-            border: Border.all(
-              color: isRunning
-                  ? AppColors.emerald.withValues(alpha: 0.55)
-                  : AppColors.borderGlow,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    isCountdown
-                        ? 'Starting in ${((snap.countdownRemainingMs + 999) ~/ 1000).clamp(1, 60)}s'
-                        : isRunning
-                            ? 'Session Active'
-                            : isPaused
-                                ? 'Session Paused'
-                                : 'Auto-Click Engine',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    formatDuration(snap.sessionDurationMs),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'monospace',
-                      color: AppColors.cyan,
-                    ),
-                  ),
+            actions: [
+              PopupMenuButton<String>(
+                color: AppColors.dialogBg,
+                onSelected: (value) {
+                  switch (value) {
+                    case 'disclosure':
+                      _openDisclosureAndRedirect();
+                    case 'help':
+                      showHowToEnableDialog(context, sdkInt: perms.sdkInt);
+                    case 'app_info':
+                      c.openAppSettings();
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'disclosure', child: Text('Accessibility Disclosure')),
+                  PopupMenuItem(value: 'help', child: Text('How to enable')),
+                  PopupMenuItem(value: 'app_info', child: Text('App Info')),
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                snap.overlayVisible
-                    ? 'Floating controls are active above your apps.'
-                    : perms.allRequiredGranted
-                        ? 'Launch floating controls to tap anywhere on screen.'
-                        : 'Grant permissions below to enable real auto clicking.',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Primary Action Buttons
-              if (isBusy || isPaused) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: isPaused ? AppColors.cyan : AppColors.amber,
-                          foregroundColor: const Color(0xFF041018),
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: controller.pauseOrResume,
-                        icon: Icon(isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-                        label: Text(
-                          isPaused ? 'Resume' : 'Pause',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.coral,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: controller.stopClicking,
-                        icon: const Icon(Icons.stop_rounded),
-                        label: const Text(
-                          'Stop',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ] else ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: AppColors.brandGradient,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.cyan.withValues(alpha: 0.25),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: const Color(0xFF041018),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () => _handleMainStart(context),
-                      icon: Icon(
-                        snap.overlayVisible
-                            ? Icons.layers_clear_rounded
-                            : Icons.play_arrow_rounded,
-                        size: 24,
-                      ),
-                      label: Text(
-                        snap.overlayVisible
-                            ? 'Hide Floating Controls'
-                            : 'Start Floating Controls',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-
-        // 3-Up Live Metrics Row
-        Row(
-          children: [
-            Expanded(
-              child: MetricCard(
-                label: 'Interval',
-                value: '${config.intervalMs} ms',
-                icon: Icons.speed_rounded,
-                accent: AppColors.cyan,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: MetricCard(
-                label: 'Active Points',
-                value: '${config.enabledPointCount}/${config.points.length}',
-                icon: Icons.gps_fixed_rounded,
-                accent: AppColors.purple,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: MetricCard(
-                label: 'Total Clicks',
-                value: formatCompactNumber(snap.totalClicks),
-                icon: Icons.touch_app_rounded,
-                accent: AppColors.emerald,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Quick Config Access
-        Card(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => controller.setTabIndex(1),
-            child: Padding(
+          body: SafeArea(
+            child: ListView(
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-                      color: AppColors.purple.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.tune_rounded, color: AppColors.purple, size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          config.name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          config.infinite
-                              ? 'Infinite loop • ${config.intervalMs} ms interval'
-                              : '${config.repeatCount} repeats • ${config.intervalMs} ms interval',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Permission Status Card
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'PERMISSIONS',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                    color: AppColors.textMuted,
+                // Top Accessibility Service Notice banner (matches screenshot 1)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.innerBox,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.info_outline_rounded, color: AppColors.blue, size: 18),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Accessibility Service Notice',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'AutoLudu Lite requires Android\'s AccessibilityService API solely to perform automated clicks on your screen. No personal or sensitive user data is ever collected, stored, or shared.',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.45,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                PermissionTile(
-                  title: 'Accessibility Service',
-                  subtitle: 'Dispatches real taps (no screen reading)',
-                  granted: perms.accessibilityEnabled,
-                  onAction: () => _requestPermission(context, PermissionKind.accessibility),
-                ),
-                const Divider(height: 10),
-                PermissionTile(
-                  title: 'Display Over Other Apps',
-                  subtitle: 'Shows floating control bar & point markers',
-                  granted: perms.overlayGranted,
-                  onAction: () => _requestPermission(context, PermissionKind.overlay),
-                ),
-                if (perms.sdkInt >= 33) ...[
-                  const Divider(height: 10),
-                  PermissionTile(
-                    title: 'Session Notifications',
-                    subtitle: 'Quick Pause & Stop actions (optional)',
-                    granted: perms.notificationsGranted,
-                    optional: true,
-                    onAction: () => _requestPermission(context, PermissionKind.notifications),
+                const SizedBox(height: 28),
+
+                // Minimal Main Control Card
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
                   ),
-                ],
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          'assets/branding/app_icon.png',
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 72,
+                            height: 72,
+                            color: AppColors.innerBox,
+                            child: const Icon(Icons.touch_app_rounded, color: AppColors.blue, size: 36),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'AutoLudu Lite',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Simple status row
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          _statusChip('Accessibility', perms.accessibilityEnabled),
+                          _statusChip('Overlay', perms.overlayGranted),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Single main action button
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: buttonColor,
+                            foregroundColor: overlayVisible ? Colors.white : const Color(0xFF04140B),
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _onPrimaryTap,
+                          child: Text(
+                            buttonLabel,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Tap + to add target circles, drag them anywhere, and tap a number to set delay time.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-
-        // Floating Control Instructions
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'FLOATING CONTROL GUIDE',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _guideRow(Icons.play_arrow_rounded, AppColors.emerald, 'Start / Resume',
-                    'Begins tapping all enabled points in sequence.'),
-                _guideRow(Icons.pause_rounded, AppColors.amber, 'Pause',
-                    'Freezes clicking while preserving progress & points.'),
-                _guideRow(Icons.stop_rounded, AppColors.coral, 'Stop',
-                    'Cancels queued and in-flight taps immediately.'),
-                _guideRow(Icons.add_circle_outline_rounded, AppColors.cyan, 'Add Point (+)',
-                    'Opens the movable crosshair picker over any app.'),
-                _guideRow(Icons.unfold_less_rounded, AppColors.purple, 'Minimize / Expand',
-                    'Collapses controls into a compact edge pill.'),
-              ],
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
-  Widget _guideRow(IconData icon, Color color, String title, String desc) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: const TextStyle(fontSize: 12.5, height: 1.35),
-                children: [
-                  TextSpan(
-                    text: '$title  ',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  TextSpan(
-                    text: desc,
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+  Widget _statusChip(String label, bool enabled) {
+    final color = enabled ? AppColors.green : AppColors.amber;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Text(
+        '$label: ${enabled ? "ON" : "OFF"}',
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
-  }
-
-  Future<void> _handleMainStart(BuildContext context) async {
-    if (controller.snapshot.overlayVisible) {
-      await controller.toggleOverlay();
-      return;
-    }
-    if (!controller.permissions.overlayGranted) {
-      final ok = await _requestPermission(context, PermissionKind.overlay);
-      if (!ok) return;
-      return;
-    }
-    if (!controller.permissions.accessibilityEnabled && context.mounted) {
-      await _requestPermission(context, PermissionKind.accessibility);
-      return;
-    }
-    await controller.toggleOverlay();
-  }
-
-  Future<bool> _requestPermission(BuildContext context, PermissionKind kind) async {
-    final proceed = await showPermissionRationaleDialog(
-      context,
-      kind: kind,
-      sdkInt: controller.permissions.sdkInt,
-    );
-    if (!proceed) return false;
-    switch (kind) {
-      case PermissionKind.accessibility:
-        await controller.openAccessibilitySettings();
-      case PermissionKind.overlay:
-        await controller.requestOverlayPermission();
-      case PermissionKind.notifications:
-        await controller.requestNotificationPermission();
-    }
-    return true;
   }
 }

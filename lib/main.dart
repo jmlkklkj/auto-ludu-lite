@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'screens/shell_screen.dart';
+import 'screens/home_screen.dart';
 import 'services/native_bridge.dart';
 import 'state/autoludu_controller.dart';
 import 'theme/app_theme.dart';
@@ -9,9 +9,9 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
-      statusBarColor: AppColors.bg,
+      statusBarColor: AppColors.appBar,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: AppColors.surface,
+      systemNavigationBarColor: AppColors.bg,
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
@@ -59,7 +59,7 @@ class _AutoLuduAppState extends State<AutoLuduApp> with WidgetsBindingObserver {
       themeMode: ThemeMode.dark,
       darkTheme: AppTheme.dark(),
       theme: AppTheme.dark(),
-      home: ShellScreen(controller: _controller),
+      home: HomeScreen(controller: _controller),
     );
   }
 }

@@ -228,9 +228,9 @@ class ClickEngineTest {
         assertEquals(100f, env.dispatcher.taps[2].x, 0.01f)
         assertEquals(500f, env.dispatcher.taps[3].x, 0.01f)
 
-        // Interval 150ms + p1 delayAfterMs 100ms = 250ms before p3
-        assertEquals(250L, env.dispatcher.taps[1].timeMs - env.dispatcher.taps[0].timeMs)
-        // Interval 150ms + p3 delayAfterMs 0ms = 150ms before p1 cycle 2
+        // p1 has delayAfterMs = 100ms -> exact 100ms before p3
+        assertEquals(100L, env.dispatcher.taps[1].timeMs - env.dispatcher.taps[0].timeMs)
+        // p3 has delayAfterMs = 0ms -> falls back to intervalMs = 150ms before p1 cycle 2
         assertEquals(150L, env.dispatcher.taps[2].timeMs - env.dispatcher.taps[1].timeMs)
     }
 

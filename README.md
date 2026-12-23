@@ -34,28 +34,18 @@ Lightweight, offline-first Android Auto Clicker built with **Flutter (Dart)** an
 - **Min Android SDK:** API 24 (Android 7.0 — required for `AccessibilityService.dispatchGesture`)
 
 ## Features
-- **Floating Control Panel (`OverlayManager` + `OverlayForegroundService`):**
-  - Always-on-top draggable overlay with **Expanded** and **Compact** modes
-  - Controls: **Start**, **Pause / Resume**, **Stop**, **Add Point (+)**, **Settings (⚙)**, **Minimize / Expand**, **Close**
-  - Remembers last `(x, y)` position and minimized state, live opacity (`40%–100%`) and scale (`0.75×–1.35×`)
-  - Persistent foreground notification with quick `Start` / `Pause` / `Resume` / `Stop` / `Hide` actions
+- **Simple Home Screen & Prominent Disclosure Popup:**
+  - Single-screen interface with a top `Accessibility Service Notice` card, permission chips (`Accessibility`, `Overlay`), and one primary button (`Enable` / `Stop Floating Bar`)
+  - Automatically displays a prominent **Accessibility Service Disclosure** popup (`Core Purpose & Usage`, `User Data & Privacy`, `DECLINE`, `AGREE & ENABLE`) on launch before redirecting to Android Accessibility Settings
+- **Simple Vertical Floating Control Bar (`OverlayManager` + `OverlayForegroundService`):**
+  - Draggable dark floating capsule with top grab bar, **Play/Pause (`▶`/`⏸`)**, **Add (`+`)**, **Remove (`−`)**, and **Close (`✕`)**
+  - Clean numbered blue-ring target circles (`1`, `2`, `3`…) — drag anywhere to position
+  - Tap any target circle when paused to open the **Delay Time Dialog** (`Millisecond(s)` / `Second(s)` / `Minute(s)`)
+  - Markers automatically switch to `FLAG_NOT_TOUCHABLE` with translucent opacity while clicking so taps pass straight through to the app underneath
 - **Real Auto-Click Engine (`ClickEngine` + `AutoLuduAccessibilityService`):**
   - Dispatches real Android tap gestures via `GestureDescription` and `AccessibilityService.dispatchGesture`
   - Privacy-first config: `android:canRetrieveWindowContent="false"` (never reads screen text or app content)
-  - Single-point & multi-point sequential clicking, per-point extra delay & hold duration, enable/disable individual points
-  - Millisecond interval control, custom repeat count or infinite mode, start delay countdown
-  - Pause/resume preserving cycle progress, total click counter, and session duration
-  - Monotonic session generation counter ensures **Stop** immediately cancels queued work and ignores late callbacks
-  - Automatically pauses on screen lock (`ACTION_SCREEN_OFF`) and stops safely on service disconnection / permission revocation
-  - Numbered markers switch to `FLAG_NOT_TOUCHABLE` with translucent opacity during clicking so taps pass through to the target app
-- **Click Point Management & Presets:**
-  - Movable floating crosshair picker with live `(X, Y)` coordinate readout and edge-flipping Save/Cancel bar
-  - Draggable numbered markers with inline quick menu (Enable/Disable, Delete)
-  - Manual X/Y point editor, reorderable list, and multiple saved profiles stored locally offline
-- **Main App UI (`Home`, `Points`, `Settings`):**
-  - Dark gaming theme (obsidian/charcoal with electric cyan `#00D4FF` & purple `#8B5CF6`)
-  - Transparent permission rationale dialogs before requesting Accessibility, Overlay, or Notification permissions
-  - Live floating panel preview, haptic/sound feedback toggles, keep screen awake (`FLAG_KEEP_SCREEN_ON`), reset settings, and version info
+  - Immediate stop cancellation, screen-lock pause (`ACTION_SCREEN_OFF`), safe disconnect handling, and offline `SharedPreferences` persistence
 
 ## Project Structure
 ```

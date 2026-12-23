@@ -215,7 +215,7 @@ class AutoLuduRuntime private constructor(context: Context) {
         observers.forEach { it.onConfigUpdated(store.loadActiveConfig(), configs) }
     }
 
-    fun addPointAtScreenCoords(x: Float, y: Float, label: String? = null): ClickPoint {
+    fun addPointAtScreenCoords(x: Float, y: Float, label: String? = null, delayAfterMs: Long = 1000L): ClickPoint {
         val sz = ScreenMetricsHelper.getRealScreenSize(appContext)
         val safeX = x.coerceIn(0f, (sz.width - 1).toFloat())
         val safeY = y.coerceIn(0f, (sz.height - 1).toFloat())
@@ -230,7 +230,7 @@ class AutoLuduRuntime private constructor(context: Context) {
             normalizedX = nx,
             normalizedY = ny,
             enabled = true,
-            delayAfterMs = 0L,
+            delayAfterMs = delayAfterMs.coerceIn(ClickConfig.MIN_INTERVAL_MS, ClickConfig.MAX_INTERVAL_MS),
             holdDurationMs = current.pointHoldMs,
             screenWidth = sz.width,
             screenHeight = sz.height,
@@ -238,6 +238,22 @@ class AutoLuduRuntime private constructor(context: Context) {
         val updated = current.copy(points = current.points + point)
         saveActiveConfig(updated)
         return point
+    }
+
+    fun updatePointDelay(pointId: String, delayAfterMs: Long) {
+        val safeDelay = delayAfterMs.coerceIn(ClickConfig.MIN_INTERVAL_MS, ClickConfig.MAX_INTERVAL_MS)
+        val current = store.loadActiveConfig()
+        val updatedPts = current.points.map { pt ->
+            if (pt.id == pointId) pt.copy(delayAfterMs = safeDelay) else pt
+        }
+        saveActiveConfig(current.copy(points = updatedPts))
+    }
+
+    fun removeLastPoint(): Boolean {
+        val current = store.loadActiveConfig()
+        if (current.points.isEmpty()) return false
+        saveActiveConfig(current.copy(points = current.points.dropLast(1)))
+        return true
     }
 
     fun updatePointPosition(pointId: String, x: Float, y: Float) {
