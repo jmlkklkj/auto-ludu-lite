@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoLudu Lite</string>
+    <string name="accessibility_service_label">AutoLudu Lite Auto Clicker</string>
+    <string name="accessibility_service_description">Allows AutoLudu Lite to dispatch automated taps at the screen coordinates you choose. AutoLudu Lite does NOT read screen text, passwords, messages, or app content.</string>
+    <string name="notification_channel_name">AutoLudu Lite Active Controls</string>
+    <string name="notification_channel_desc">Shows status and quick Start, Pause, and Stop controls while floating auto-click controls are active.</string>
+</resources>
