@@ -68,17 +68,17 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Run Kotlin unit tests
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew testDebugUnitTest --no-daemon
-
       - name: Build release APK and AAB
         run: |
           flutter build apk --release
           flutter build appbundle --release
           ls -lh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
+
+      - name: Run Kotlin unit tests
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
 
       - name: Attach APK and AAB to GitHub Release
         uses: softprops/action-gh-release@v2
