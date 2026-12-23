@@ -1,5 +1,30 @@
 # AutoLudu Lite
 
+<p align="center">
+  <img src="assets/branding/app_icon.png" alt="AutoLudu Lite icon" width="120" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases/latest/download/app-release.apk">
+    <img src="https://img.shields.io/badge/Download-APK-00D4FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+  </a>
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases/latest/download/app-release.aab">
+    <img src="https://img.shields.io/badge/Download-AAB-8B5CF6?style=for-the-badge&logo=googleplay&logoColor=white" alt="Download AAB" />
+  </a>
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases/latest">
+    <img src="https://img.shields.io/github/v/release/jmlkklkj/auto-ludu-lite?style=for-the-badge&label=Release&color=10B981" alt="Latest Release" />
+  </a>
+</p>
+
+<p align="center">
+  <strong>Direct Downloads:</strong>
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases/latest/download/app-release.apk">app-release.apk</a>
+  &nbsp;•&nbsp;
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases/latest/download/app-release.aab">app-release.aab</a>
+  &nbsp;•&nbsp;
+  <a href="https://github.com/jmlkklkj/auto-ludu-lite/releases">All Releases</a>
+</p>
+
 Lightweight, offline-first Android Auto Clicker built with **Flutter (Dart)** and **Kotlin**.
 
 ## App Identity
